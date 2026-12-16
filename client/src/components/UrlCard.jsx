@@ -9,7 +9,9 @@ import { useNavigate } from "react-router-dom";
 
 export default function UrlCard({ u, onCopy, onDelete, onQR, API_BASE, copied }) {
   const navigate = useNavigate();
-  const shortUrl = `${API_BASE}/r/${u.id}`;
+  const slug = u.slug || u.id;
+  const shortUrl = `${API_BASE}/${slug}`;
+  const isExpired = u.expires_at && new Date(u.expires_at).getTime() <= Date.now();
 
   return (
     <div
@@ -60,6 +62,12 @@ export default function UrlCard({ u, onCopy, onDelete, onQR, API_BASE, copied })
           <p className="text-xl font-bold text-[var(--text)]">
             {Number(u.clicks) || 0}
           </p>
+          {u.expires_at && (
+            <p className={`mt-1 text-xs ${isExpired ? "text-red-400" : "text-[var(--muted)]"}`}>
+              {isExpired ? "Expired" : "Expires"}{" "}
+              {new Date(u.expires_at).toLocaleString()}
+            </p>
+          )}
         </div>
 
         <button

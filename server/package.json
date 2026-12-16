@@ -5,15 +5,23 @@
   "main": "index.js",
   "scripts": {
     "start": "npm run migrate && node index.js",
-    "migrate": "node migrate.js"
+    "migrate": "node migrate.js",
+    "test": "node --test"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
+    "geoip-lite": "^2.0.3",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.12.0",
+    "redis": "^6.4.0",
+    "swagger-ui-express": "^5.0.1",
+    "ua-parser-js": "^1.0.40",
     "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
   }
 }

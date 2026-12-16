@@ -122,7 +122,8 @@ export default function Links() {
   // FILTER + SORT
   const filtered = urls
     .filter((u) =>
-      u.url?.toLowerCase().includes(search.toLowerCase())
+      u.url?.toLowerCase().includes(search.toLowerCase()) ||
+      u.slug?.toLowerCase().includes(search.toLowerCase())
     )
     .sort((a, b) => {
       const dateA = new Date(a.created_at || 0);

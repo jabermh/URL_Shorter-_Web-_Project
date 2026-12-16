@@ -3,6 +3,7 @@ const path = require("path");
 const { pool } = require("./db");
 
 const migrationsPath = path.join(__dirname, "db", "migrations");
+const initialSchemaPath = path.join(__dirname, "db", "initial.sql");
 
 async function ensureMigrationsTable(client) {
   await client.query(`
@@ -33,9 +34,15 @@ async function runMigrations() {
   try {
     await ensureMigrationsTable(client);
 
+    const initialSchema = fs.readFileSync(initialSchemaPath, "utf8");
+    for (const statement of splitStatements(initialSchema)) {
+      await client.query(statement);
+    }
+
     const files = fs
-      .readdirSync(migrationsPath)
-      .filter((name) => name === "initial.sql")
+      .readdirSync(migrationsPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".sql"))
+      .map((entry) => entry.name)
       .sort();
 
     for (const file of files) {
@@ -44,12 +51,22 @@ async function runMigrations() {
 
       const sql = fs.readFileSync(path.join(migrationsPath, file), "utf8");
       const statements = splitStatements(sql);
-      for (const statement of statements) {
-        await client.query(statement);
+      await client.query("BEGIN");
+      try {
+        for (const statement of statements) {
+          await client.query(statement);
+        }
+        await client.query("INSERT INTO migrations (name) VALUES ($1)", [file]);
+        await client.query("COMMIT");
+        console.log(`Applied migration: ${file}`);
+      } catch (error) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          console.error("Migration rollback failed:", rollbackError);
+        }
+        throw error;
       }
-
-      await client.query(`INSERT INTO migrations (name) VALUES ($1)`, [file]);
-      console.log(`Applied migration: ${file}`);
     }
   } finally {
     client.release();
@@ -59,9 +76,10 @@ async function runMigrations() {
 runMigrations()
   .then(() => {
     console.log("Migrations completed");
-    process.exit(0);
+    return pool.end();
   })
   .catch((error) => {
     console.error("Migration failed:", error);
-    process.exit(1);
+    process.exitCode = 1;
+    return pool.end();
   });

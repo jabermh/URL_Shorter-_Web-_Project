@@ -7,6 +7,7 @@ import StatsCards from "../components/StatsCards";
 import UrlInput from "../components/UrlInput";
 import UrlList from "../components/UrlList";
 import SearchBar from "../components/SearchBar";
+import AnalyticsOverview from "../components/AnalyticsOverview";
 
 import QRModal from "../components/QRModal";
 import DeleteModal from "../components/DeleteModal";
@@ -65,7 +66,7 @@ export default function Dashboard() {
   }, [fetchUrls]);
 
   // SHORTEN URL
-  const shorten = async (url) => {
+  const shorten = async ({ url, alias, expiresAt }) => {
 
     try {
       const res = await fetch(`${API_BASE}/shorten`, {
@@ -74,22 +75,24 @@ export default function Dashboard() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${getToken()}`,
         },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, alias, expiresAt }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
         toast.error(data?.error || "Failed to shorten URL");
-        return;
+        return false;
       }
 
       toast.success("Shortened successfully!");
-      fetchUrls();
+      await fetchUrls();
+      return true;
 
     } catch (err) {
       console.error(err);
       toast.error("Server error. Try again later.");
+      return false;
     }
   };
 
@@ -136,7 +139,8 @@ export default function Dashboard() {
   // FILTER
   const recent = urls
     .filter((u) =>
-      u.url.toLowerCase().includes(search.toLowerCase())
+      u.url?.toLowerCase().includes(search.toLowerCase()) ||
+      u.slug?.toLowerCase().includes(search.toLowerCase())
     )
     .slice(0, 4);
 
@@ -153,6 +157,7 @@ export default function Dashboard() {
         </div>
 
         <StatsCards urls={urls} />
+        <AnalyticsOverview />
       </div>
 
       {/* ================= CREATE & SEARCH ================= */}
